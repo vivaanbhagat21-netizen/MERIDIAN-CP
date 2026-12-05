@@ -371,7 +371,7 @@ export function rankAndEnrichWebTasks(
  * Crawls Google Classroom, Toddle, Canvas LMS, ManageBac, and any permitted webpage.
  */
 export const UNIVERSAL_CRAWLER_SCRIPT = `
-(function() {
+(async function() {
   const results = [];
   const seen = new Set();
 
@@ -396,7 +396,7 @@ export const UNIVERSAL_CRAWLER_SCRIPT = `
       cleanSub = "IB MYP";
     }
     
-    const key = cleanTitle.toLowerCase();
+    const key = cleanTitle.toLowerCase() + "::" + cleanSub.toLowerCase() + "::" + (due || "");
     if (seen.has(key)) return;
     seen.add(key);
 
@@ -578,10 +578,10 @@ export const UNIVERSAL_CRAWLER_SCRIPT = `
       // Helper to parse a single Toddle task row's text
       function parseToddleRowText(rawText) {
         const lines = (rawText || "").split('\\n').map(l => clean(l)).filter(Boolean);
-        if (lines.length < 2) return null;
+        if (lines.length === 0) return null;
 
         const isChrome = (l) =>
-          /^(QT|AT|SA|FA|AS|HW|Quick task|Assignment|Assessment|Task|Homework|View all|See what['’]s next|Assignments and deadlines|Submitted|Turned in|Graded|Overdue|Upcoming|Not submitted)$/i.test(l) ||
+          /^(QT|AT|SA|FA|AS|HW|WS|Quick task|Worksheet|Assignment|Assessment|Task|Homework|View all|See what['’]s next|Assignments and deadlines|Submitted|Turned in|Graded|Overdue|Upcoming|Not submitted|Due on|Status|Submission pending|Next week|This week|Later)$/i.test(l) ||
           /^(Upcoming|Overdue|No due date|Not submitted)\\s*\\(\\d+\\)$/i.test(l);
 
         const isDateLine = (l) => {
@@ -630,48 +630,72 @@ export const UNIVERSAL_CRAWLER_SCRIPT = `
       }
 
       // 2a. Date-anchored & Badge-anchored DOM row discovery (works with obfuscated React/styled-components classes)
-      const dateOrBadgeRegex = /\\b(?:\\d{1,2}\\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\s+\\d{1,2}|today|tomorrow|yesterday)\\b|^(?:QT|AT|SA|FA|Quick task)$/i;
-      const seenRows = new Set();
-      const allLeaves = document.querySelectorAll('div, span, p, time, td');
+      function scanToddleDom() {
+        const dateOrBadgeRegex = /\\b(?:\\d{1,2}\\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\s+\\d{1,2}|today|tomorrow|yesterday)\\b|^(?:QT|AT|SA|FA|WS|Quick task)$/i;
+        const seenRows = new Set();
+        const allLeaves = document.querySelectorAll('div, span, p, time, td');
 
-      allLeaves.forEach(el => {
-        if (el.children.length > 2) return;
-        const txt = clean(el.textContent || "");
-        if (!txt || txt.length > 42) return;
-        if (/^(Upcoming|Overdue|No due date|Not submitted)\\s*\\(\\d+\\)$/i.test(txt)) return;
-        if (!dateOrBadgeRegex.test(txt)) return;
+        allLeaves.forEach(el => {
+          if (el.children.length > 2) return;
+          const txt = clean(el.textContent || "");
+          if (!txt || txt.length > 42) return;
+          if (/^(Upcoming|Overdue|No due date|Not submitted)\\s*\\(\\d+\\)$/i.test(txt)) return;
+          if (!dateOrBadgeRegex.test(txt)) return;
 
-        // Walk up 1 to 4 levels to find the enclosing single-task row
-        let row = el.parentElement;
-        let bestRow = null;
-        for (let up = 0; up < 4 && row; up++) {
-          const rowText = (row.innerText || "").trim();
-          if (rowText.length >= 15 && rowText.length <= 320) {
-            if (!/Assignments and deadlines/i.test(rowText) && !/Upcoming\\s*\\(\\d+\\)/i.test(rowText)) {
-              bestRow = row;
+          // Walk up 1 to 4 levels to find the enclosing single-task row
+          let row = el.parentElement;
+          let bestRow = null;
+          for (let up = 0; up < 4 && row; up++) {
+            const rowText = (row.innerText || "").trim();
+            if (rowText.length >= 15 && rowText.length <= 320) {
+              if (!/Assignments and deadlines/i.test(rowText) && !/Upcoming\\s*\\(\\d+\\)/i.test(rowText)) {
+                bestRow = row;
+              }
+            } else if (rowText.length > 320) {
+              break;
             }
-          } else if (rowText.length > 320) {
-            break;
+            row = row.parentElement;
           }
-          row = row.parentElement;
-        }
 
-        if (bestRow && !seenRows.has(bestRow)) {
-          seenRows.add(bestRow);
-          const parsedRow = parseToddleRowText(bestRow.innerText || "");
-          if (parsedRow && parsedRow.title && parsedRow.title.length > 3) {
-            add(
-              parsedRow.title,
-              parsedRow.subject,
-              parsedRow.dateParsed.due,
-              parsedRow.dateParsed.noDueDate,
-              null,
-              (bestRow.innerText || "").slice(0, 300),
-              parsedRow.isDone
-            );
+          if (bestRow && !seenRows.has(bestRow)) {
+            seenRows.add(bestRow);
+            const rowText = (bestRow.innerText || bestRow.textContent || "").trim();
+            const parsedRow = parseToddleRowText(rowText);
+            if (parsedRow && parsedRow.title && parsedRow.title.length > 3) {
+              add(
+                parsedRow.title,
+                parsedRow.subject,
+                parsedRow.dateParsed.due,
+                parsedRow.dateParsed.noDueDate,
+                null,
+                rowText.slice(0, 300),
+                parsedRow.isDone
+              );
+            }
           }
-        }
+        });
+      }
+
+      scanToddleDom();
+
+      // Auto-switch across Toddle sidebar tabs (Upcoming, Overdue, No due date) to import all at once
+      const tabEls = Array.from(document.querySelectorAll('div, button, a, li, span')).filter((el) => {
+        if (el.children.length > 3) return false;
+        const t = clean(el.textContent || "");
+        return /^(Upcoming|Overdue|No due date)\\s*\\(\\d+\\)$/i.test(t) || /^(Upcoming|Overdue|No due date)\\s+\\d+$/i.test(t);
       });
+      if (tabEls.length > 1) {
+        for (const tab of tabEls) {
+          try {
+            tab.click();
+            await new Promise((r) => setTimeout(r, 400));
+            scanToddleDom();
+          } catch (e) {}
+        }
+        try {
+          tabEls[0].click();
+        } catch (e) {}
+      }
 
       // 2b. Classic DOM cards in Toddle (if any matched)
       const cards = document.querySelectorAll(
@@ -741,7 +765,7 @@ export const UNIVERSAL_CRAWLER_SCRIPT = `
 
   // 5. Universal Fallback for ANY webpage with permission
   // Look for headings, cards, lists, tables with "Due", "Deadline", "Assignment", "Homework", or a recognizable date
-  if (results.length === 0) {
+  if (results.length < 3) {
     try {
       const candidates = document.querySelectorAll('article, section, .card, [class*="card"], li, tr, [role="listitem"]');
       candidates.forEach(el => {
@@ -749,7 +773,7 @@ export const UNIVERSAL_CRAWLER_SCRIPT = `
         if (text.length < 15 || text.length > 600) return;
 
         const dateParsed = parseDateFromText(text);
-        const hasKeyword = /due|deadline|assignment|homework|assessment|project|exam|quiz|submission|reading|worksheet/i.test(text);
+        const hasKeyword = /due|deadline|assignment|homework|worksheet|assessment|project|exam|quiz|submission|reading|activity|task|lab|essay/i.test(text);
         if (!hasKeyword && dateParsed.noDueDate) return;
 
         const lines = text.split('\\n').map(l => clean(l)).filter(l => l.length > 2 && !/^(QT|AT|SA|FA|Quick task)$/i.test(l));

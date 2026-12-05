@@ -43,6 +43,7 @@ import {
 import { generatePaper } from "./lib/paperEngine";
 import { parseCsv, parseGmailText, parseIcs, rescheduleFromCurriculum } from "./lib/plan";
 import { formatDay, formatTime, isValidDate, monthMatrix, reminderCopy, sameDay, toInputDate, uid } from "./lib/dates";
+import { t, type AppLanguage } from "./lib/i18n";
 import {
   UNIVERSAL_CRAWLER_SCRIPT,
   rankAndEnrichWebTasks,
@@ -210,6 +211,14 @@ export default function App() {
   const [workspace, setWorkspace] = useState<Workspace>(emptyWorkspace());
   const [page, setPage] = useState("helm");
   const [notice, setNotice] = useState("");
+  const [lang, setLang] = useState<AppLanguage>(() =>
+    localStorage.getItem("meredian.lang") === "hi" ? "hi" : "en"
+  );
+
+  useEffect(() => {
+    localStorage.setItem("meredian.lang", lang);
+    document.documentElement.lang = lang;
+  }, [lang]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
