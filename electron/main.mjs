@@ -390,6 +390,9 @@ if (!gotLock) {
 }
 
 app.whenReady().then(() => {
+  if (process.platform === "win32") {
+    app.setAppUserModelId("com.meredian.desktop");
+  }
   const googleSession = electronSession.fromPartition("persist:meredian-school-google");
   googleSession.setUserAgent(CHROME_USER_AGENT);
   googleSession.webRequest.onBeforeSendHeaders((details, callback) => {
