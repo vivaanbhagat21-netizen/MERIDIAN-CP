@@ -1,8 +1,8 @@
 {
   "name": "meredian",
   "productName": "Meredian",
-  "version": "1.0.0",
-  "description": "Meredian — a Windows academic operating extension for IB and school students.",
+  "version": "1.0.1",
+  "description": "Meredian — an academic operating extension for IB and school students on Windows and macOS.",
   "author": "Meredian",
   "main": "electron/main.mjs",
   "type": "module",
@@ -10,7 +10,8 @@
     "dev": "concurrently -k \"vite\" \"wait-on http://127.0.0.1:5173 && electron . --dev\"",
     "build:ui": "vite build",
     "build": "vite build && electron-builder",
-    "build:mac": "vite build && electron-builder --mac",
+    "build:win": "vite build && electron-builder --win --publish never",
+    "build:mac": "vite build && electron-builder --mac --publish never",
     "start": "electron ."
   },
   "dependencies": {
@@ -63,8 +64,7 @@
             "x64"
           ]
         }
-      ],
-      "artifactName": "Meredian-${version}-${os}-${arch}.${ext}"
+      ]
     },
     "mac": {
       "category": "public.app-category.education",
@@ -93,7 +93,11 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Meredian",
-      "runAfterFinish": true
+      "runAfterFinish": true,
+      "artifactName": "Meredian-${version}-win-${arch}-setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "Meredian-${version}-win-${arch}-portable.${ext}"
     }
   }
 }
