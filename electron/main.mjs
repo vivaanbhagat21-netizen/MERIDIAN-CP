@@ -420,8 +420,8 @@ app.whenReady().then(() => {
     callback({ cancel: false, requestHeaders: details.requestHeaders });
   });
 
-  const settings = readJson("settings.json", { theme: "abyss-current", openAtLogin: true });
-  applyAutoLaunch(settings.openAtLogin !== false);
+  const settings = readJson("settings.json", { theme: "abyss-current", openAtLogin: false });
+  applyAutoLaunch(Boolean(settings.openAtLogin));
   createWindow();
   attachWebBlockers(electronSession.defaultSession);
   app.on("web-contents-created", (_event, contents) => {
