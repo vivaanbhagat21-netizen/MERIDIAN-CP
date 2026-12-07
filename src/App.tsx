@@ -492,18 +492,18 @@ export default function App() {
           <div className="brand">
             <img src="./logo.png" alt="Meredian" style={{ width: 34, height: 34, borderRadius: 9, objectFit: "cover" }} />
             <div>
-              <b>Meredian</b>
-              <span className="kicker">School Workspace</span>
+              <b>{t(lang, "appName")}</b>
+              <span className="kicker">{t(lang, "schoolWorkspace")}</span>
             </div>
           </div>
           {[
-            ["helm", "Home", LayoutDashboard],
-            ["passage", "Browser", Compass],
-            ["focus", "Focus Timer", Timer],
-            ["calendar", "Calendar", CalendarDays],
-            ["revision", "Revision", BookOpen],
-            ["vault", "Saved Logins", KeyRound],
-            ["settings", "Settings", SettingsIcon]
+            ["helm", t(lang, "home"), LayoutDashboard],
+            ["passage", t(lang, "browser"), Compass],
+            ["focus", t(lang, "focusTimer"), Timer],
+            ["calendar", t(lang, "calendar"), CalendarDays],
+            ["revision", t(lang, "revision"), BookOpen],
+            ["vault", t(lang, "savedLogins"), KeyRound],
+            ["settings", t(lang, "settings"), SettingsIcon]
           ].map(([id, label, Icon]) => (
             <button key={id as string} className={page === id ? "active" : ""} onClick={() => setPage(id as string)}>
               <Icon size={18} />
@@ -513,19 +513,29 @@ export default function App() {
           <div style={{ marginTop: "auto", marginBottom: 12, padding: "8px 10px", borderRadius: 12, border: "1px solid var(--line)", background: "color-mix(in srgb, var(--panel) 50%, transparent)" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: "var(--muted)", marginBottom: 6 }}>
               <Palette size={13} color="var(--accent)" />
-              <span style={{ fontWeight: 600 }}>Theme Palette</span>
+              <span style={{ fontWeight: 600 }}>{t(lang, "themePalette")}</span>
             </div>
             <select
               value={theme}
-              style={{ width: "100%", fontSize: 12, padding: "5px 8px", background: "var(--panel-solid)", color: "var(--ink)", border: "1px solid var(--line)", borderRadius: 8, outline: "none" }}
+              style={{ width: "100%", fontSize: 12, padding: "5px 8px", background: "var(--panel-solid)", color: "var(--ink)", border: "1px solid var(--line)", borderRadius: 8, outline: "none", marginBottom: 8 }}
               onChange={(e) => changeTheme(e.target.value as ThemeId)}
             >
-              {THEMES.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name} ({t.type})
+              {THEMES.map((th) => (
+                <option key={th.id} value={th.id}>
+                  {th.name} ({th.type})
                 </option>
               ))}
             </select>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 11, color: "var(--muted)" }}>
+              <span style={{ fontWeight: 600 }}>{t(lang, "language")}</span>
+              <button
+                type="button"
+                className="tag-chip"
+                onClick={() => setLang((prev) => (prev === "en" ? "hi" : "en"))}
+              >
+                {lang === "en" ? "EN / हिं" : "हिं / EN"}
+              </button>
+            </div>
           </div>
           <div className="muted" style={{ fontSize: 12, padding: "0 10px", wordBreak: "break-all" }}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 5, color: "var(--accent)" }}>
