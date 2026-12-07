@@ -214,6 +214,18 @@ export default function App() {
   const [lang, setLang] = useState<AppLanguage>(() =>
     localStorage.getItem("meredian.lang") === "hi" ? "hi" : "en"
   );
+  const [showOnboarding, setShowOnboarding] = useState(() => !localStorage.getItem("meredian.onboarded"));
+  const [trayPrefs, setTrayPrefs] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("meredian.trayConfig") || "null") || {
+        showQuickOpen: true,
+        showFocusMenu: true,
+        showRestart: true
+      };
+    } catch {
+      return { showQuickOpen: true, showFocusMenu: true, showRestart: true };
+    }
+  });
 
   useEffect(() => {
     localStorage.setItem("meredian.lang", lang);

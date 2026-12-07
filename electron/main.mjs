@@ -157,13 +157,30 @@ function createWindow() {
   });
 }
 
+function helmShortcutAccelerators() {
+  if (process.platform === "darwin") {
+    /* Fn is a hardware key Electron cannot bind; Control+Command+M is the Mac equivalent of Win+Alt+M. */
+    return ["Control+Command+M", "Alt+Command+M"];
+  }
+  return ["Control+Alt+M", "Alt+Shift+M"];
+}
+
+function helmShortcutLabel() {
+  return process.platform === "darwin" ? "⌃⌘M" : "Win+Alt+M";
+}
+
+function formatTimerMs(ms) {
+  const totalSec = Math.max(0, Math.floor((ms || 0) / 1000));
+  const hrs = Math.floor(totalSec / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  const pad = (n) => String(n).padStart(2, "0");
+  return hrs > 0 ? `${hrs}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
+}
+
 function showHelm() {
   if (!mainWindow) {
     createWindow();
-  attachWebBlockers(electronSession.defaultSession);
-  app.on("web-contents-created", (_event, contents) => {
-    attachWebBlockers(contents.session);
-  });
     return;
   }
   if (mainWindow.isMinimized()) mainWindow.restore();
@@ -178,10 +195,10 @@ function showHelm() {
 }
 
 function registerHelmHotkey() {
-  const okCtrlAlt = globalShortcut.register("Control+Alt+M", showHelm);
-  const okAltShift = globalShortcut.register("Alt+Shift+M", showHelm);
-  if (!okCtrlAlt) console.warn("Could not register Control+Alt+M");
-  if (!okAltShift) console.warn("Could not register Alt+Shift+M");
+  for (const accelerator of helmShortcutAccelerators()) {
+    const ok = globalShortcut.register(accelerator, showHelm);
+    if (!ok) console.warn(`Could not register ${accelerator}`);
+  }
   if (process.platform !== "win32") return;
   const hotkeyScript = path.join(__dirname, "win-hotkey.ps1");
   if (hotkeyProcess || !fs.existsSync(hotkeyScript)) return;
@@ -889,6 +906,12 @@ function attachWebBlockers(targetSession) {
     callback({ cancel: false });
   });
 }
+
+ipcMain.handle("tray:configure", (_e, next) => {
+  trayConfig = { ...trayConfig, ...next };
+  rebuildTrayMenu();
+  return trayConfig;
+});
 
 ipcMain.handle("focus:set", (_e, next) => {
   focusState = { ...focusState, ...next };
