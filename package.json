@@ -68,6 +68,7 @@
       ]
     },
     "mac": {
+      "icon": "electron/icon.png",
       "category": "public.app-category.education",
       "target": [
         {

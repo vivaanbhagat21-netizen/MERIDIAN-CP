@@ -411,15 +411,86 @@ export default function App() {
 
   return (
     <>
+      {showOnboarding && (
+        <div className="modal-back" style={{ zIndex: 9999 }}>
+          <div className="modal" style={{ maxWidth: 480 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
+              <img src="./logo.png" alt="Meredian" style={{ width: 40, height: 40, borderRadius: 10 }} />
+              <div>
+                <h2 style={{ margin: 0 }}>Welcome to Meredian</h2>
+                <div style={{ fontSize: 12, opacity: 0.75 }}>Menu Bar & Focus Setup</div>
+              </div>
+            </div>
+            <p style={{ fontSize: 13, lineHeight: 1.5, marginBottom: 12 }}>
+              <strong>Mac &amp; Windows Tip:</strong> Do not quit Meredian when you finish—closing the window keeps it
+              running in your menu bar/tray. Press <strong>⌃⌘M (Ctrl+Cmd+M)</strong> on Mac or{" "}
+              <strong>Win+Alt+M</strong> on Windows anytime to reopen.
+            </p>
+            <div style={{ display: "grid", gap: 10, marginBottom: 16 }}>
+              <label style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 13 }}>
+                <span>Language</span>
+                <select
+                  value={lang}
+                  onChange={(e) => setLang(e.target.value === "hi" ? "hi" : "en")}
+                  style={{ padding: "4px 8px", borderRadius: 6 }}
+                >
+                  <option value="en">English</option>
+                  <option value="hi">हिन्दी (Hindi)</option>
+                </select>
+              </label>
+              <div style={{ fontSize: 12, fontWeight: 600, opacity: 0.8, marginTop: 4 }}>
+                Customize Menu Bar (Vorssaint-style)
+              </div>
+              <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13 }}>
+                <input
+                  type="checkbox"
+                  checked={trayPrefs.showQuickOpen}
+                  onChange={(e) => setTrayPrefs({ ...trayPrefs, showQuickOpen: e.target.checked })}
+                />
+                <span>Quick Open (⌃⌘M / Win+Alt+M)</span>
+              </label>
+              <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13 }}>
+                <input
+                  type="checkbox"
+                  checked={trayPrefs.showFocusMenu}
+                  onChange={(e) => setTrayPrefs({ ...trayPrefs, showFocusMenu: e.target.checked })}
+                />
+                <span>Focus Time Dropdown (Pomodoro, Deep Focus, Break, Stopwatch)</span>
+              </label>
+              <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13 }}>
+                <input
+                  type="checkbox"
+                  checked={trayPrefs.showRestart}
+                  onChange={(e) => setTrayPrefs({ ...trayPrefs, showRestart: e.target.checked })}
+                />
+                <span>Restart Meredian</span>
+              </label>
+            </div>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+              <button
+                className="btn"
+                onClick={async () => {
+                  localStorage.setItem("meredian.onboarded", "1");
+                  localStorage.setItem("meredian.trayConfig", JSON.stringify(trayPrefs));
+                  try {
+                    await api().invoke("tray:configure", trayPrefs);
+                  } catch {}
+                  setShowOnboarding(false);
+                }}
+              >
+                Save &amp; Continue
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       <div className="app-bg" />
       <AmbientBackdrop />
       <div className="grain" />
       <div className="shell">
         <nav className="nav">
           <div className="brand">
-            <div className="compass">
-              <CompassMark />
-            </div>
+            <img src="./logo.png" alt="Meredian" style={{ width: 34, height: 34, borderRadius: 9, objectFit: "cover" }} />
             <div>
               <b>Meredian</b>
               <span className="kicker">School Workspace</span>

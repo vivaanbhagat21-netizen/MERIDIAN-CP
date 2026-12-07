@@ -342,58 +342,86 @@ function tickFocus() {
   }
 }
 
-function createTray() {
-  const size = 16;
-  const buf = Buffer.alloc(size * size * 4);
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const idx = (y * size + x) * 4;
-      const dx = x - 7.5;
-      const dy = y - 7.5;
-      const r = Math.sqrt(dx * dx + dy * dy);
-      if (r <= 7.2) {
-        const isRing = r >= 5.2 && r <= 6.8;
-        const isDiamond = Math.abs(dx) * 1.8 + Math.abs(dy) <= 4.8;
-        if (isRing || isDiamond) {
-          // Cyan accent (#3ec6e0) in BGRA order for Electron Windows bitmap
-          buf[idx] = 224;
-          buf[idx + 1] = 198;
-          buf[idx + 2] = 62;
-          buf[idx + 3] = 255;
-        } else {
-          // Deep navy (#03111f)
-          buf[idx] = 31;
-          buf[idx + 1] = 17;
-          buf[idx + 2] = 3;
-          buf[idx + 3] = 255;
-        }
-      }
-    }
+let trayConfig = {
+  showQuickOpen: true,
+  showFocusMenu: true,
+  showRestart: true
+};
+
+function startFocusFromTray(mode, minutes) {
+  focusState = {
+    ...focusState,
+    active: true,
+    mode,
+    running: true,
+    remainingMs: minutes * 60 * 1000
+  };
+  showTimerWindow();
+  sendToWindow("focus:tick", { ...focusState });
+}
+
+function rebuildTrayMenu() {
+  if (!tray) return;
+  const label = helmShortcutLabel();
+  const template = [];
+  if (trayConfig.showQuickOpen !== false) {
+    template.push({ label: `Open Meredian\t${label}`, click: showHelm });
   }
-  const image = nativeImage.createFromBitmap(buf, { width: size, height: size });
-  tray = new Tray(image);
-  tray.setToolTip("Meredian · Win+Alt+M");
-  tray.setContextMenu(
-    Menu.buildFromTemplate([
-      { label: "Open Meredian\tWin+Alt+M", click: showHelm },
-      {
-        label: "Restart Meredian",
-        click: () => {
-          isQuitting = true;
-          app.relaunch();
-          app.exit(0);
+  if (trayConfig.showFocusMenu !== false) {
+    template.push({
+      label: "Focus Time",
+      submenu: [
+        { label: "Pomodoro (25m)", click: () => startFocusFromTray("pomodoro", 25) },
+        { label: "Deep Focus (50m)", click: () => startFocusFromTray("focus", 50) },
+        { label: "Short Break (5m)", click: () => startFocusFromTray("break", 5) },
+        { label: "Stopwatch", click: () => startFocusFromTray("stopwatch", 0) },
+        { type: "separator" },
+        {
+          label: "Stop Focus",
+          click: () => {
+            focusState = { ...focusState, running: false };
+            hideTimerWindow();
+            sendToWindow("focus:tick", { ...focusState });
+          }
         }
-      },
-      { type: "separator" },
-      {
-        label: "Quit",
-        click: () => {
-          isQuitting = true;
-          app.quit();
-        }
+      ]
+    });
+  }
+  if (trayConfig.showRestart !== false) {
+    template.push({
+      label: "Restart Meredian",
+      click: () => {
+        isQuitting = true;
+        app.relaunch();
+        app.exit(0);
       }
-    ])
-  );
+    });
+  }
+  template.push({ type: "separator" });
+  template.push({
+    label: "Quit Meredian",
+    click: () => {
+      isQuitting = true;
+      app.quit();
+    }
+  });
+  tray.setContextMenu(Menu.buildFromTemplate(template));
+}
+
+function createTray() {
+  const trayPath = path.join(__dirname, "tray.png");
+  const iconPath = path.join(__dirname, "icon.png");
+  let image;
+  if (fs.existsSync(trayPath)) {
+    image = nativeImage.createFromPath(trayPath).resize({ width: 18, height: 18 });
+  } else if (fs.existsSync(iconPath)) {
+    image = nativeImage.createFromPath(iconPath).resize({ width: 18, height: 18 });
+  } else {
+    image = nativeImage.createEmpty();
+  }
+  tray = new Tray(image);
+  tray.setToolTip(`Meredian · ${helmShortcutLabel()}`);
+  rebuildTrayMenu();
   tray.on("click", showHelm);
 }
 
