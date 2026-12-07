@@ -15,9 +15,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: windows-latest
-            platform: windows
-            display: Windows
           - os: macos-latest
             platform: macos
             display: macOS
